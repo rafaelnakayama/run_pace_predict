@@ -12,7 +12,7 @@ duckdb.sql("""
             event_date, 
             distance_km,
             modality_id,
-            athlete_name,
+            strip_accents(trim(athlete_name)) AS athlete_name,        -- remove accents
             gender,
             category,
             pace,
@@ -23,8 +23,10 @@ duckdb.sql("""
             tabela_original
         WHERE 
             is_pcd = FALSE 
-            AND regexp_matches(category, '^[FM]{1}[0-9]{4}$')
-            AND NOT regexp_matches(athlete_name, 'Ã[^A-Z ]')
+            AND regexp_matches(category, '^[FM]{1}[0-9]{4}$')       -- Allow categories that start with either F or M, and that have the next 4 digits as numbers from 0 to 9
+            AND NOT regexp_matches(athlete_name, '[0-9]')           -- Block any name that has numbers 
+            AND regexp_matches(strip_accents(trim(athlete_name)), '^[A-Z ]+$')
+            AND NOT regexp_matches(athlete_name, 'Ã[^A-Z ]')        -- Block characters that are not letters after any Ã
             AND pace NOT NULL
 
     ),
@@ -37,7 +39,7 @@ duckdb.sql("""
             event_date, 
             distance_km,
             modality_id,
-            strip_accents(athlete_name) AS athlete_name,
+            athlete_name,
             gender,
             category,
             pace,
@@ -48,9 +50,50 @@ duckdb.sql("""
             (year - 1 - (idade_max)) AS estimated_birth_lower
         FROM cte_01
 
+    ),
+
+    cte_03 AS (
+
+        SELECT
+            row_number() OVER (ORDER BY athlete_name, gender) AS id,    -- Set id as sorted number
+            athlete_name,
+            gender
+        FROM
+            cte_02
+        GROUP BY
+            athlete_name,
+            gender
+        HAVING 
+            max(estimated_birth_lower) <= min(estimated_birth_upper)
+
+    ),
+
+    cte_04 AS (
+
+        SELECT
+            c2.event_id,
+            c2.event_name, 
+            c2.event_date, 
+            c2.distance_km,
+            c2.modality_id,
+            c3.id,
+            c3.athlete_name,        
+            c3.gender,
+            c2.category,
+            c2.pace,
+            c2.year,     
+            c2.idade_min,
+            c2.idade_max,
+            c2.estimated_birth_upper,
+            c2.estimated_birth_lower
+        FROM cte_02 AS c2
+        INNER JOIN cte_03 AS c3
+            ON c2.athlete_name = c3.athlete_name
+            AND c2.gender = c3.gender
+
     )
 
-    SELECT * FROM cte_02 LIMIT 20
+    SELECT * FROM cte_04 LIMIT 20
 
 
 """).show(max_rows=50)
