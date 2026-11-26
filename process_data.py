@@ -16,19 +16,51 @@ duckdb.sql("""
             gender,
             category,
             pace,
+
+            CAST(
+                regexp_extract(
+                    pace, 
+                    '^([0-9]{2}):([0-9]{2})$', 
+                    1) AS INTEGER) * 60
+            +                               -- convert the pace into seconds 
+            CAST(
+                regexp_extract(
+                    pace, 
+                    '^([0-9]{2}):([0-9]{2})$',
+                    2) AS INTEGER) 
+            AS pace_in_seconds,
+
             year,     
+            SUBSTRING(category, 1, 1) AS gender_check,
             SUBSTRING(category, 2, 2) AS min,
             SUBSTRING(category, 4, 2) AS max
         FROM 
             tabela_original
         WHERE 
-            is_pcd = FALSE 
-            AND regexp_matches(category, '^[FM]{1}[0-9]{4}$')       -- Allow categories that start with either F or M, and that have the next 4 digits as numbers from 0 to 9
-            AND NOT regexp_matches(athlete_name, '[0-9]')           -- Block any name that has numbers 
-            AND regexp_matches(strip_accents(trim(athlete_name)), '^[A-Z ]+$')
-            AND NOT regexp_matches(athlete_name, 'Ã[^A-Z ]')        -- Block characters that are not letters after any Ã
-            AND pace NOT NULL
 
+            regexp_matches(
+                category,           -- Allow categories that start with either F or M,
+                '^[FM]{1}[0-9]{4}$' -- and that have the next 4 digits as numbers from 0 to 9
+            )
+
+            AND NOT regexp_matches(athlete_name, '[0-9]')   -- Block any name that has numbers 
+
+            AND regexp_matches(
+                strip_accents(
+                    trim(athlete_name)), '^[A-Z ]+$'
+            )
+
+            AND NOT regexp_matches(
+                athlete_name,
+                'Ã[^A-Z ]'
+            )       -- Block characters that are not letters after any Ã
+
+            AND regexp_matches(pace, '^[0-9]{2}:[0-9]{2}$') -- Block pace values that do not match the pattern
+
+            AND pace NOT NULL
+            AND distance_km BETWEEN 5.0 AND 50.0
+            AND gender = gender_check
+            AND is_pcd = FALSE
     ),
 
     cte_02 AS (
@@ -43,6 +75,7 @@ duckdb.sql("""
             gender,
             category,
             pace,
+            pace_in_seconds,
             year,     
             CAST ( min AS INTEGER ) AS idade_min,
             CAST ( max AS INTEGER ) AS idade_max,
@@ -81,6 +114,7 @@ duckdb.sql("""
             c3.gender,
             c2.category,
             c2.pace,
+            c2.pace_in_seconds,
             c2.year,     
             c2.idade_min,
             c2.idade_max,
@@ -93,7 +127,7 @@ duckdb.sql("""
 
     )
 
-    SELECT * FROM cte_04 LIMIT 20
+    SELECT event_date, event_name, athlete_name, idade_max, pace, pace_in_seconds FROM cte_04 WHERE year = 2022 LIMIT 20
 
 
 """).show(max_rows=50)
