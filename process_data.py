@@ -43,7 +43,10 @@ duckdb.sql("""
                 '^[FM]{1}[0-9]{4}$' -- and that have the next 4 digits as numbers from 0 to 9
             )
 
-            AND NOT regexp_matches(athlete_name, '[0-9]')   -- Block any name that has numbers 
+            AND NOT regexp_matches(
+                athlete_name,
+                '[0-9]'
+            )   -- Block any name that has numbers 
 
             AND regexp_matches(
                 strip_accents(
@@ -55,12 +58,16 @@ duckdb.sql("""
                 'Ã[^A-Z ]'
             )       -- Block characters that are not letters after any Ã
 
-            AND regexp_matches(pace, '^[0-9]{2}:[0-9]{2}$') -- Block pace values that do not match the pattern
+            AND regexp_matches(
+                    pace,
+                    '^[0-9]{2}:[0-9]{2}$'
+            ) -- Block pace values that do not match the pattern
 
             AND pace NOT NULL
             AND distance_km BETWEEN 5.0 AND 50.0
             AND gender = gender_check
             AND is_pcd = FALSE
+            AND pace_in_seconds > 155
     ),
 
     cte_02 AS (
@@ -125,9 +132,54 @@ duckdb.sql("""
             ON c2.athlete_name = c3.athlete_name
             AND c2.gender = c3.gender
 
+    ),
+
+    cte_05 AS (
+
+        SELECT 
+            modality_id,
+            id
+        FROM 
+            cte_04 
+        GROUP BY
+            id,
+            modality_id
+        HAVING
+            COUNT(DISTINCT pace) > 1
+
+    ),
+
+    cte_06 AS (
+
+
+        SELECT
+            c4.event_id,
+            c4.event_name, 
+            c4.event_date, 
+            c4.distance_km,
+            c4.modality_id,
+            c4.id,
+            c4.athlete_name,        
+            c4.gender,
+            c4.category,
+            c4.pace,
+            c4.pace_in_seconds,
+            c4.year,     
+            c4.idade_min,
+            c4.idade_max,
+            c4.estimated_birth_upper,
+            c4.estimated_birth_lower
+        FROM cte_04 AS c4
+        LEFT JOIN cte_05 AS c5
+            ON c4.id = c5.id
+        WHERE
+            c5.id IS NULL
+
+        -- c5 carries the bad ids, if there is a match on c4's side (c4 carries all ids)
+        -- that is compatible with c5 (not null) it means the id that
+        -- lives inside of c4 is also bad, so we may remove it. 
     )
 
-    SELECT event_date, event_name, athlete_name, idade_max, pace, pace_in_seconds FROM cte_04 WHERE year = 2022 LIMIT 20
-
+    SELECT * FROM cte_06
 
 """).show(max_rows=50)
