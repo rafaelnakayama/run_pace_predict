@@ -1,6 +1,12 @@
 import duckdb
+from pathlib import Path
 
-tabela_original = duckdb.read_csv("raw/4923e547-c25e-4738-9e9d-4b311526ccaa.csv")
+here = Path(__file__).resolve().parent.parent
+
+raw_path = here / "raw"
+processed_path = here / "processed"
+
+original_table = duckdb.read_csv(raw_path / "4923e547-c25e-4738-9e9d-4b311526ccaa.csv")
 
 duckdb.sql("""
 
@@ -32,10 +38,10 @@ duckdb.sql("""
 
             year,     
             SUBSTRING(category, 1, 1) AS gender_check,
-            SUBSTRING(category, 2, 2) AS min,
-            SUBSTRING(category, 4, 2) AS max
+            SUBSTRING(category, 2, 2) AS age_min_text,
+            SUBSTRING(category, 4, 2) AS age_max_text
         FROM 
-            tabela_original
+            original_table
         WHERE 
 
             regexp_matches(
@@ -63,7 +69,7 @@ duckdb.sql("""
                     '^[0-9]{2}:[0-9]{2}$'
             ) -- Block pace values that do not match the pattern
 
-            AND pace NOT NULL
+            AND pace IS NOT NULL
             AND distance_km BETWEEN 5.0 AND 50.0
             AND gender = gender_check
             AND is_pcd = FALSE
@@ -84,10 +90,10 @@ duckdb.sql("""
             pace,
             pace_in_seconds,
             year,     
-            CAST ( min AS INTEGER ) AS idade_min,
-            CAST ( max AS INTEGER ) AS idade_max,
-            (year - (idade_min)) AS estimated_birth_upper,
-            (year - 1 - (idade_max)) AS estimated_birth_lower
+            CAST ( age_min_text AS INTEGER ) AS age_min,
+            CAST ( age_max_text AS INTEGER ) AS age_max,
+            (year - (age_min)) AS estimated_birth_upper, -- allowed in duckdb
+            (year - 1 - (age_max)) AS estimated_birth_lower -- allowed in duckdb
         FROM cte_01
 
     ),
@@ -123,8 +129,8 @@ duckdb.sql("""
             c2.pace,
             c2.pace_in_seconds,
             c2.year,     
-            c2.idade_min,
-            c2.idade_max,
+            c2.age_min,
+            c2.age_max,
             c2.estimated_birth_upper,
             c2.estimated_birth_lower
         FROM cte_02 AS c2
@@ -165,8 +171,8 @@ duckdb.sql("""
             c4.pace,
             c4.pace_in_seconds,
             c4.year,     
-            c4.idade_min,
-            c4.idade_max,
+            c4.age_min,
+            c4.age_max,
             c4.estimated_birth_upper,
             c4.estimated_birth_lower
         FROM cte_04 AS c4
@@ -180,6 +186,14 @@ duckdb.sql("""
         -- lives inside of c4 is also bad, so we may remove it. 
     )
 
-    SELECT * FROM cte_06
 
-""").show(max_rows=50)
+    SELECT 
+        event_date,
+        id,
+        athlete_name,
+        pace,
+        category
+    FROM 
+        cte_06
+
+""").write_csv(processed_path / "dataset.csv")

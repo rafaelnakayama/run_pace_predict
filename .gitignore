@@ -4,6 +4,9 @@
 # Pasta com o dataset bruto
 raw/
 
+# Pasta com o dataset limpo
+processed/
+
 # Pasta .git
 .git/
 
