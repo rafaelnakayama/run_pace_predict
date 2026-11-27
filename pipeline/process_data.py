@@ -157,7 +157,6 @@ duckdb.sql("""
 
     cte_06 AS (
 
-
         SELECT
             c4.event_id,
             c4.event_name, 
@@ -184,16 +183,29 @@ duckdb.sql("""
         -- c5 carries the bad ids, if there is a match on c4's side (c4 carries all ids)
         -- that is compatible with c5 (not null) it means the id that
         -- lives inside of c4 is also bad, so we may remove it. 
+    ),
+    
+    cte_07 AS (
+
+        SELECT DISTINCT
+            event_id,
+            event_date, 
+            distance_km,
+            modality_id,
+            id,
+            pace_in_seconds,
+            gender,
+            category
+        FROM 
+            cte_06
+        WHERE
+            event_date NOT BETWEEN '2020-01-01' AND '2022-01-01'
+
     )
 
-
     SELECT 
-        event_date,
-        id,
-        athlete_name,
-        pace,
-        category
+        *
     FROM 
-        cte_06
+        cte_07
 
 """).write_csv(processed_path / "dataset.csv")

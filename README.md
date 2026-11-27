@@ -12,7 +12,7 @@ quando o uv estiver instalado basta rodar o comando abaixo dentro do repositorio
 uv sync
 ```
 
-## Download dataset
+## Download do dataset
 
 Depois de rodar 'uv sync' na raiz do projeto, execute o comando abaixo para baixar o dataset do kaggle em seguida criar a tabela com os dados filtrados.
 
