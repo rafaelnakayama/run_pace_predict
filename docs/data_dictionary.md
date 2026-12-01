@@ -56,3 +56,9 @@ state_id
 is_holiday
 raw_row_id
 ```
+
+## generated
+
+```
+tag
+```

@@ -70,10 +70,19 @@ duckdb.sql("""
             ) -- Block pace values that do not match the pattern
 
             AND pace IS NOT NULL
-            AND distance_km BETWEEN 5.0 AND 50.0
             AND gender = gender_check
             AND is_pcd = FALSE
             AND pace_in_seconds > 155
+
+            -- distance_km filter, drops non-official race distances
+
+            AND (
+                distance_km = 3.0 
+                OR distance_km = 5.0
+                OR distance_km = 10.0
+                OR distance_km BETWEEN 21.0 AND 21.3
+                OR distance_km BETWEEN 42.0 AND 42.3
+            )
     ),
 
     cte_02 AS (
@@ -199,13 +208,54 @@ duckdb.sql("""
         FROM 
             cte_06
         WHERE
-            event_date NOT BETWEEN '2020-01-01' AND '2022-01-01'
+            event_date NOT BETWEEN '2020-01-01' AND '2022-01-01' -- remove covid19 pandemic period time
+            AND event_date BETWEEN '2016-01-01' AND '2026-03-08' 
 
+    ),
+
+    cte_08 AS ( -- Counts how many athletes have 10 or more races
+
+        SELECT
+            id,
+            COUNT(id) AS id_count
+        FROM
+            cte_07
+        GROUP BY
+            id
+        HAVING
+            id_count >= 10
+    ),
+
+    cte_09 AS (
+
+        SELECT
+            c7.event_id,
+            c7.event_date, 
+            c7.distance_km,
+
+            CASE -- categorizes each race by its distance_km
+                WHEN distance_km BETWEEN 3.0 AND 10.0
+                    THEN 'Curta Distancia' 
+                WHEN distance_km BETWEEN 21.0 AND 21.3
+                    THEN 'Media Distancia'
+                WHEN distance_km >= 42.0
+                    THEN 'Longa Distancia'
+            END AS tag,
+
+            c7.modality_id,
+            c8.id,
+            c7.pace_in_seconds,
+            c7.gender,
+            c7.category
+        FROM 
+            cte_07 AS c7
+        INNER JOIN cte_08 AS c8
+            ON c7.id = c8.id
     )
 
     SELECT 
         *
     FROM 
-        cte_07
+        cte_09
 
 """).write_csv(processed_path / "dataset.csv")
