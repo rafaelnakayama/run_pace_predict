@@ -1,7 +1,8 @@
 # Displays the dataset
 
-import pandas as pd
 from pathlib import Path
+
+import pandas as pd
 
 here = Path(__file__).resolve().parent.parent
 processed_path = here / "processed"

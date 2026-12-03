@@ -4,9 +4,10 @@ fetch data using Kaggle API
 
 """
 
-import kagglehub
 import os
 from pathlib import Path
+
+import kagglehub
 
 here = Path(__file__).resolve().parent.parent  # project root
 directory_raw = here / "raw"
