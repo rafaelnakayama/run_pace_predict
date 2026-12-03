@@ -1,7 +1,7 @@
 # main.py
 
-import sys
 import subprocess
+import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent

@@ -1,7 +1,8 @@
 # display original csv columns
 
-import duckdb
 from pathlib import Path
+
+import duckdb
 
 here = Path(__file__).resolve().parent.parent
 raw_path = here / "raw"

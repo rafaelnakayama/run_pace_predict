@@ -1,0 +1,13 @@
+# revisor pedido automaticamente em cada PR, por área
+
+pipeline/                 @rafaelnakayama
+scripts/                  @rafaelnakayama
+docs/data_dictionary.md   @rafaelnakayama
+
+notebooks/                @rafaelsodrepsc @kaykylopes05
+api/                      @rafaelsodrepsc @kaykylopes05
+docs/api.md               @rafaelsodrepsc @Isaqueopz
+
+dashboard/                @Isaqueopz
+
+.github/                  @rafaelnakayama @rafaelsodrepsc

@@ -1,0 +1,2 @@
+# notebooks ficam de fora do lint
+extend-exclude = ["*.ipynb"]
