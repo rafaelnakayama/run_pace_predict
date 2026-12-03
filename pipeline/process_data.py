@@ -112,7 +112,8 @@ duckdb.sql("""
         SELECT
             row_number() OVER (ORDER BY athlete_name, gender) AS id,    -- Set id as sorted number
             athlete_name,
-            gender
+            gender,
+            max(estimated_birth_lower) AS estimated_birth
         FROM
             cte_02
         GROUP BY
@@ -141,7 +142,8 @@ duckdb.sql("""
             c2.age_min,
             c2.age_max,
             c2.estimated_birth_upper,
-            c2.estimated_birth_lower
+            c2.estimated_birth_lower,
+            estimated_birth
         FROM cte_02 AS c2
         INNER JOIN cte_03 AS c3
             ON c2.athlete_name = c3.athlete_name
@@ -182,7 +184,8 @@ duckdb.sql("""
             c4.age_min,
             c4.age_max,
             c4.estimated_birth_upper,
-            c4.estimated_birth_lower
+            c4.estimated_birth_lower,
+            c4.estimated_birth
         FROM cte_04 AS c4
         LEFT JOIN cte_05 AS c5
             ON c4.id = c5.id
@@ -204,7 +207,7 @@ duckdb.sql("""
             id,
             pace_in_seconds,
             gender,
-            category
+            estimated_birth
         FROM 
             cte_06
         WHERE
@@ -229,24 +232,31 @@ duckdb.sql("""
     cte_09 AS (
 
         SELECT
+            c8.id,
+            c7.modality_id,
             c7.event_id,
-            c7.event_date, 
+            c7.event_date,
             c7.distance_km,
 
             CASE -- categorizes each race by its distance_km
-                WHEN distance_km BETWEEN 3.0 AND 10.0
+                WHEN distance_km BETWEEN 3.0 AND 5.05
                     THEN 'Curta Distancia' 
-                WHEN distance_km BETWEEN 21.0 AND 21.3
+                WHEN distance_km = 10.0 OR distance_km BETWEEN 21.0 AND 21.3
                     THEN 'Media Distancia'
                 WHEN distance_km >= 42.0
                     THEN 'Longa Distancia'
             END AS tag,
 
-            c7.modality_id,
-            c8.id,
             c7.pace_in_seconds,
-            c7.gender,
-            c7.category
+
+            CASE -- sets gender as either 1 or 0
+                WHEN c7.gender = 'F'
+                    THEN 0
+                WHEN c7.gender = 'M'
+                    THEN 1
+            END as is_male,
+
+            c7.estimated_birth
         FROM 
             cte_07 AS c7
         INNER JOIN cte_08 AS c8
